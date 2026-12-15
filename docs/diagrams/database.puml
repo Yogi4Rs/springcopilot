@@ -14,6 +14,7 @@ class "table:change_history" as table_change_history #lightgray {
   {field} old_row: jsonb
   {field} new_row: jsonb
   {field} changed_by: text (NN)
+  {field} app_user: text
 }
 class "table:address" as table_address #lightgray {
   {field} id: bigserial (PK)
