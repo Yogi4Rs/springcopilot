@@ -1,0 +1,89 @@
+= Classroom API
+:doctype: book
+:toc: left
+:toclevels: 2
+:sectanchors:
+:source-highlighter: highlightjs
+
+Teachers, students, classes, and the teachers assigned to each class.
+Every class has one *class teacher* (homeroom) and one teacher for each subject: Mathematics, Science and English.
+
+The examples below are generated from tests run against real data, so they always match the API.
+Errors use https://www.rfc-editor.org/rfc/rfc9457[RFC 9457] problem details:
+`404` for an unknown class or teacher, `409` for an assignment that breaks a rule, `400` for bad paging.
+
+Interactive docs: Swagger UI at `/swagger-ui.html`.
+
+== Teachers
+
+=== List teachers
+
+Every teacher with their subject, the classes they teach it to, and whether they are a class teacher.
+Sorted by subject, then last name.
+
+include::{snippets}/teachers-list/curl-request.adoc[]
+include::{snippets}/teachers-list/http-response.adoc[]
+include::{snippets}/teachers-list/response-fields.adoc[]
+
+== Students
+
+=== List students (paged)
+
+include::{snippets}/students-page/curl-request.adoc[]
+include::{snippets}/students-page/query-parameters.adoc[]
+include::{snippets}/students-page/http-response.adoc[]
+include::{snippets}/students-page/response-fields.adoc[]
+
+=== Students in a class
+
+Sorted by last name, then first name.
+
+include::{snippets}/classroom-students/curl-request.adoc[]
+include::{snippets}/classroom-students/path-parameters.adoc[]
+include::{snippets}/classroom-students/http-response.adoc[]
+include::{snippets}/classroom-students/response-fields.adoc[]
+
+== Teacher assignments
+
+Rules:
+
+* A class has exactly one teacher per subject, and that teacher must belong to the subject's department.
+* The class teacher must teach the class, and can be class teacher of only one class.
+* The current class teacher can't be replaced as a subject teacher: choose a new class teacher first.
+
+=== Teachers of a class
+
+include::{snippets}/classroom-teachers/curl-request.adoc[]
+include::{snippets}/classroom-teachers/path-parameters.adoc[]
+include::{snippets}/classroom-teachers/http-response.adoc[]
+include::{snippets}/classroom-teachers/response-fields.adoc[]
+
+=== Set the class teacher
+
+include::{snippets}/assign-class-teacher/curl-request.adoc[]
+include::{snippets}/assign-class-teacher/path-parameters.adoc[]
+include::{snippets}/assign-class-teacher/http-response.adoc[]
+
+=== Set a subject teacher
+
+The teacher takes over their own subject in the class, replacing whoever taught it.
+
+include::{snippets}/assign-subject-teacher/curl-request.adoc[]
+include::{snippets}/assign-subject-teacher/path-parameters.adoc[]
+include::{snippets}/assign-subject-teacher/http-response.adoc[]
+
+=== Rejected assignment
+
+Laura Bennett doesn't teach 9A, so she can't be its class teacher:
+
+include::{snippets}/assignment-rejected/curl-request.adoc[]
+include::{snippets}/assignment-rejected/http-response.adoc[]
+include::{snippets}/assignment-rejected/response-fields.adoc[]
+
+=== Validate all assignments
+
+Checks every class: all three subjects covered by a teacher of that department, and a class teacher who teaches it.
+
+include::{snippets}/assignments-validation/curl-request.adoc[]
+include::{snippets}/assignments-validation/http-response.adoc[]
+include::{snippets}/assignments-validation/response-fields.adoc[]
