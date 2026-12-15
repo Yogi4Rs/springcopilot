@@ -7,6 +7,7 @@ import org.springframework.boot.restdocs.test.autoconfigure.AutoConfigureRestDoc
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.restdocs.mockmvc.RestDocumentationResultHandler;
 import org.springframework.restdocs.payload.FieldDescriptor;
 import org.springframework.restdocs.payload.JsonFieldType;
@@ -18,12 +19,15 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.springframework.restdocs.mockmvc.MockMvcRestDocumentation.document;
+import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get;
+import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post;
 import static org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.put;
 import static org.springframework.restdocs.operation.preprocess.Preprocessors.preprocessRequest;
 import static org.springframework.restdocs.operation.preprocess.Preprocessors.preprocessResponse;
 import static org.springframework.restdocs.operation.preprocess.Preprocessors.prettyPrint;
 import static org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath;
+import static org.springframework.restdocs.payload.PayloadDocumentation.requestFields;
 import static org.springframework.restdocs.payload.PayloadDocumentation.responseFields;
 import static org.springframework.restdocs.payload.PayloadDocumentation.subsectionWithPath;
 import static org.springframework.restdocs.request.RequestDocumentation.parameterWithName;
@@ -75,6 +79,56 @@ class ApiDocumentationTest {
             fieldWithPath("status").description("HTTP status code"),
             fieldWithPath("detail").description("Why the request was rejected"),
             fieldWithPath("instance").description("Request path").optional().type(JsonFieldType.STRING));
+
+    private static final List<FieldDescriptor> NEW_ADDRESS_FIELDS = List.of(
+            fieldWithPath("address").description("Home address; leave out if unknown").optional().type(JsonFieldType.OBJECT),
+            fieldWithPath("address.doorNumber").description("Door number, up to 20 characters"),
+            fieldWithPath("address.place").description("Area / locality, up to 100 characters"),
+            fieldWithPath("address.city").description("City, up to 100 characters"));
+
+    @Test
+    void addTeacher() throws Exception {
+        mvc.perform(post("/api/teachers").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"firstName": "Asha", "lastName": "Rao", "subject": "Science",
+                         "address": {"doorNumber": "12", "place": "Jayanagar", "city": "Bengaluru"}}"""))
+                .andExpect(status().isCreated())
+                .andDo(doc("teacher-add", requestFields(
+                        fieldWithPath("firstName").description("First name, up to 50 characters"),
+                        fieldWithPath("lastName").description("Last name, up to 50 characters"),
+                        fieldWithPath("subject").description("`Mathematics`, `Science` or `English`"))
+                        .and(NEW_ADDRESS_FIELDS)));
+    }
+
+    @Test
+    void removeTeacherRefused() throws Exception {
+        mvc.perform(delete("/api/teachers/{id}", 1))
+                .andExpect(status().isConflict())
+                .andDo(doc("teacher-remove-refused",
+                        pathParameters(parameterWithName("id").description("Teacher id")),
+                        responseFields(PROBLEM_FIELDS)));
+    }
+
+    @Test
+    void addStudent() throws Exception {
+        mvc.perform(post("/api/students").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"firstName": "Meera", "lastName": "Joshi", "className": "9B",
+                         "address": {"doorNumber": "7", "place": "Indiranagar", "city": "Bengaluru"}}"""))
+                .andExpect(status().isCreated())
+                .andDo(doc("student-add",
+                        requestFields(
+                                fieldWithPath("firstName").description("First name, up to 50 characters"),
+                                fieldWithPath("lastName").description("Last name, up to 50 characters"),
+                                fieldWithPath("className").description("An existing class, e.g. `9B`"))
+                                .and(NEW_ADDRESS_FIELDS),
+                        responseFields(studentFields(""))));
+    }
+
+    @Test
+    void removeStudent() throws Exception {
+        mvc.perform(delete("/api/students/{id}", 1))
+                .andExpect(status().isNoContent())
+                .andDo(doc("student-remove", pathParameters(parameterWithName("id").description("Student id"))));
+    }
 
     @Test
     void listTeachers() throws Exception {

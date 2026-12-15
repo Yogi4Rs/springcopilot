@@ -13,4 +13,8 @@ public class NotFoundException extends RuntimeException {
     public static NotFoundException teacher(Long id) {
         return new NotFoundException("Teacher " + id + " does not exist");
     }
+
+    public static NotFoundException student(Long id) {
+        return new NotFoundException("Student " + id + " does not exist");
+    }
 }

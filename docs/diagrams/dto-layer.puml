@@ -27,6 +27,18 @@ class "ClassroomAssignments" as ClassroomAssignments #thistle {
   {field} classTeacher: TeacherRef
   {field} subjectTeachers: Map<String, TeacherRef>
 }
+class "NewStudent" as NewStudent #thistle {
+  {field} firstName: String
+  {field} lastName: String
+  {field} className: String
+  {field} address: AddressDto
+}
+class "NewTeacher" as NewTeacher #thistle {
+  {field} firstName: String
+  {field} lastName: String
+  {field} subject: String
+  {field} address: AddressDto
+}
 class "PageResponse" as PageResponse <<generic T>> #thistle {
   {field} content: List<T>
   {field} page: int
@@ -65,14 +77,20 @@ ClassroomController ..> ClassroomAssignments : uses
 ClassroomController ..> AssignmentReport : uses
 StudentController ..> PageResponse : uses
 StudentController ..> StudentSummary : uses
+StudentController ..> NewStudent : uses
 TeacherController ..> TeacherSummary : uses
+TeacherController ..> NewTeacher : uses
 StudentService ..> PageResponse : uses
 StudentService ..> StudentSummary : uses
+StudentService ..> NewStudent : uses
 TeacherAssignmentService ..> ClassroomAssignments : uses
 TeacherAssignmentService ..> AssignmentReport : uses
 TeacherService ..> TeacherSummary : uses
+TeacherService ..> NewTeacher : uses
 ClassroomAssignments --> "1" TeacherRef
 ClassroomAssignments --> "*" TeacherRef
+NewStudent --> "1" AddressDto
+NewTeacher --> "1" AddressDto
 StudentSummary --> "1" AddressDto
 AddressDto ..> Address : built from
 StudentSummary ..> Student : built from

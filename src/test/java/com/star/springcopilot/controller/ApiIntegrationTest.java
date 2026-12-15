@@ -7,17 +7,23 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -35,6 +41,14 @@ class ApiIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
 
+    private static MockHttpServletRequestBuilder postJson(String url, String body) {
+        return post(url).contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+
+    private long count(String table) {
+        return jdbc.queryForObject("select count(*) from " + table, Long.class);
+    }
+
     @Nested
     class Teachers {
 
@@ -51,6 +65,62 @@ class ApiIntegrationTest {
                     .andExpect(jsonPath("$[?(@.firstName == 'Anita')].classesTaught[*]", contains("9A", "10B")))
                     .andExpect(jsonPath("$[?(@.firstName == 'Anita')].classTeacher", contains(false)))
                     .andExpect(jsonPath("$[?(@.classTeacher == true)].classTeacherOf", contains("9A", "10B", "9B", "10A")));
+        }
+
+        @Test
+        void addsATeacherWhoCanThenBeAssignedToAClass() throws Exception {
+            mvc.perform(postJson("/api/teachers", """
+                            {"firstName": "Asha", "lastName": "Rao", "subject": "Science",
+                             "address": {"doorNumber": "12", "place": "Jayanagar", "city": "Bengaluru"}}"""))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.id", notNullValue()))
+                    .andExpect(jsonPath("$.subject").value("Science"))
+                    .andExpect(jsonPath("$.classesTaught", hasSize(0)))
+                    .andExpect(jsonPath("$.classTeacher").value(false));
+            Long id = jdbc.queryForObject("select t.id from teacher t join address a on a.id = t.address_id "
+                    + "where t.last_name = 'Rao' and a.place = 'Jayanagar'", Long.class);
+
+            mvc.perform(put("/api/classrooms/9A/subject-teachers/" + id))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.subjectTeachers.Science.name").value("Asha Rao"));
+        }
+
+        @Test
+        void rejectsAnUnknownSubject() throws Exception {
+            mvc.perform(postJson("/api/teachers", """
+                            {"firstName": "Asha", "lastName": "Rao", "subject": "History"}"""))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("subject must be one of Mathematics, Science, English"));
+        }
+
+        @Test
+        void removesATeacherWithTheirAddress() throws Exception {
+            mvc.perform(postJson("/api/teachers", """
+                            {"firstName": "Asha", "lastName": "Rao", "subject": "Science",
+                             "address": {"doorNumber": "12", "place": "Jayanagar", "city": "Bengaluru"}}"""))
+                    .andExpect(status().isCreated());
+            Long id = jdbc.queryForObject("select id from teacher where last_name = 'Rao'", Long.class);
+
+            mvc.perform(delete("/api/teachers/" + id)).andExpect(status().isNoContent());
+
+            assertThat(count("teacher")).isEqualTo(9);
+            assertThat(count("address")).isEqualTo(89);
+        }
+
+        @Test
+        void refusesToRemoveATeacherWhoStillTeaches() throws Exception {
+            mvc.perform(delete("/api/teachers/1"))  // Anita
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value("Anita Sharma still teaches 9A, 10B; assign another Mathematics teacher there first"));
+
+            assertThat(count("teacher")).isEqualTo(9);
+        }
+
+        @Test
+        void removingAnUnknownTeacherIsNotFound() throws Exception {
+            mvc.perform(delete("/api/teachers/999"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.detail").value("Teacher 999 does not exist"));
         }
     }
 
@@ -122,6 +192,64 @@ class ApiIntegrationTest {
             mvc.perform(get("/api/classrooms/12Z/students"))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.detail").value("Class '12Z' does not exist"));
+        }
+
+        @Test
+        void addsAStudentToAClass() throws Exception {
+            mvc.perform(postJson("/api/students", """
+                            {"firstName": "Meera", "lastName": "Joshi", "className": "9B",
+                             "address": {"doorNumber": "7", "place": "Indiranagar", "city": "Bengaluru"}}"""))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.id", notNullValue()))
+                    .andExpect(jsonPath("$.className").value("9B"))
+                    .andExpect(jsonPath("$.address.place").value("Indiranagar"));
+
+            mvc.perform(get("/api/classrooms/9B/students")).andExpect(jsonPath("$", hasSize(21)));
+        }
+
+        @Test
+        void addressIsOptional() throws Exception {
+            mvc.perform(postJson("/api/students", """
+                            {"firstName": "Meera", "lastName": "Joshi", "className": "9B"}"""))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.address", nullValue()));
+        }
+
+        @Test
+        void rejectsInvalidFieldsByName() throws Exception {
+            mvc.perform(postJson("/api/students", """
+                            {"firstName": " ", "lastName": "%s", "className": "9B",
+                             "address": {"doorNumber": "7", "place": "Indiranagar"}}""".formatted("x".repeat(51))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("address.city must not be blank; firstName must not be blank; "
+                            + "lastName size must be between 0 and 50"));
+
+            assertThat(count("student")).isEqualTo(80);
+        }
+
+        @Test
+        void cannotAddAStudentToAnUnknownClass() throws Exception {
+            mvc.perform(postJson("/api/students", """
+                            {"firstName": "Meera", "lastName": "Joshi", "className": "12Z"}"""))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.detail").value("Class '12Z' does not exist"));
+        }
+
+        @Test
+        void removesAStudentWithTheirAddressAndKeepsTheHistory() throws Exception {
+            mvc.perform(delete("/api/students/1")).andExpect(status().isNoContent());
+
+            assertThat(count("student")).isEqualTo(79);
+            assertThat(count("address")).isEqualTo(88);
+            assertThat(jdbc.queryForList("select table_name || ' ' || action from change_history order by table_name", String.class))
+                    .containsExactly("address DELETE", "student DELETE");
+        }
+
+        @Test
+        void removingAnUnknownStudentIsNotFound() throws Exception {
+            mvc.perform(delete("/api/students/999"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.detail").value("Student 999 does not exist"));
         }
     }
 

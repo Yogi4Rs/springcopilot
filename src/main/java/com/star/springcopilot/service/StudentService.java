@@ -1,8 +1,11 @@
 package com.star.springcopilot.service;
 
+import com.star.springcopilot.dto.AddressDto;
+import com.star.springcopilot.dto.NewStudent;
 import com.star.springcopilot.dto.PageResponse;
 import com.star.springcopilot.dto.StudentSummary;
 import com.star.springcopilot.entities.Classroom;
+import com.star.springcopilot.entities.Student;
 import com.star.springcopilot.exception.NotFoundException;
 import com.star.springcopilot.repository.ClassroomRepository;
 import com.star.springcopilot.repository.StudentRepository;
@@ -49,5 +52,21 @@ public class StudentService {
         return studentRepository.findByClassroomIdOrderByLastNameAscFirstNameAsc(classroom.getId()).stream()
                 .map(StudentSummary::from)
                 .toList();
+    }
+
+    /** Adds a student to an existing class. */
+    @Transactional
+    public StudentSummary addStudent(NewStudent newStudent) {
+        Classroom classroom = classroomRepository.findByName(newStudent.className())
+                .orElseThrow(() -> NotFoundException.classroom(newStudent.className()));
+        return StudentSummary.from(studentRepository.saveAndFlush(new Student(null, newStudent.firstName(),
+                newStudent.lastName(), classroom, AddressDto.toEntity(newStudent.address()))));
+    }
+
+    /** Removes a student and their address. */
+    @Transactional
+    public void removeStudent(Long id) {
+        studentRepository.delete(studentRepository.findById(id).orElseThrow(() -> NotFoundException.student(id)));
+        studentRepository.flush();
     }
 }

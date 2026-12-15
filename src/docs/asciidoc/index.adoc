@@ -10,7 +10,7 @@ Every class has one *class teacher* (homeroom) and one teacher for each subject:
 
 The examples below are generated from tests run against real data, so they always match the API.
 Errors use https://www.rfc-editor.org/rfc/rfc9457[RFC 9457] problem details:
-`404` for an unknown class or teacher, `409` for an assignment that breaks a rule, `400` for bad paging.
+`404` for an unknown class, teacher or student, `409` for a change that breaks a rule, `400` for invalid input.
 
 Interactive docs: Swagger UI at `/swagger-ui.html`.
 
@@ -25,6 +25,24 @@ include::{snippets}/teachers-list/curl-request.adoc[]
 include::{snippets}/teachers-list/http-response.adoc[]
 include::{snippets}/teachers-list/response-fields.adoc[]
 
+=== Add a teacher
+
+The new teacher has no classes until you <<_set_a_subject_teacher,assign them to one>>.
+
+include::{snippets}/teacher-add/curl-request.adoc[]
+include::{snippets}/teacher-add/request-fields.adoc[]
+include::{snippets}/teacher-add/http-response.adoc[]
+
+=== Remove a teacher
+
+Also removes their address, and returns `204 No Content`.
+A teacher who still teaches a class can't be removed: assign another teacher to each of their classes first.
+Anita Sharma still teaches two classes, so this is refused:
+
+include::{snippets}/teacher-remove-refused/curl-request.adoc[]
+include::{snippets}/teacher-remove-refused/path-parameters.adoc[]
+include::{snippets}/teacher-remove-refused/http-response.adoc[]
+
 == Students
 
 === List students (paged)
@@ -33,6 +51,21 @@ include::{snippets}/students-page/curl-request.adoc[]
 include::{snippets}/students-page/query-parameters.adoc[]
 include::{snippets}/students-page/http-response.adoc[]
 include::{snippets}/students-page/response-fields.adoc[]
+
+=== Add a student
+
+include::{snippets}/student-add/curl-request.adoc[]
+include::{snippets}/student-add/request-fields.adoc[]
+include::{snippets}/student-add/http-response.adoc[]
+include::{snippets}/student-add/response-fields.adoc[]
+
+=== Remove a student
+
+Also removes their address.
+
+include::{snippets}/student-remove/curl-request.adoc[]
+include::{snippets}/student-remove/path-parameters.adoc[]
+include::{snippets}/student-remove/http-response.adoc[]
 
 === Students in a class
 

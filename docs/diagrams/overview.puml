@@ -31,6 +31,8 @@ class "table:teacher" as table_teacher #lightgray
 class "AddressDto" as AddressDto #thistle
 class "AssignmentReport" as AssignmentReport #thistle
 class "ClassroomAssignments" as ClassroomAssignments #thistle
+class "NewStudent" as NewStudent #thistle
+class "NewTeacher" as NewTeacher #thistle
 class "PageResponse" as PageResponse #thistle
 class "StudentSummary" as StudentSummary #thistle
 class "TeacherRef" as TeacherRef #thistle
@@ -63,13 +65,19 @@ ClassroomController ..> ClassroomAssignments : uses
 ClassroomController ..> AssignmentReport : uses
 StudentController ..> PageResponse : uses
 StudentController ..> StudentSummary : uses
+StudentController ..> NewStudent : uses
 TeacherController ..> TeacherSummary : uses
+TeacherController ..> NewTeacher : uses
 StudentService ..> PageResponse : uses
 StudentService ..> StudentSummary : uses
+StudentService ..> NewStudent : uses
 TeacherAssignmentService ..> ClassroomAssignments : uses
 TeacherAssignmentService ..> AssignmentReport : uses
 TeacherService ..> TeacherSummary : uses
+TeacherService ..> NewTeacher : uses
 ClassroomAssignments --> "1" TeacherRef
 ClassroomAssignments --> "*" TeacherRef
+NewStudent --> "1" AddressDto
+NewTeacher --> "1" AddressDto
 StudentSummary --> "1" AddressDto
 @enduml

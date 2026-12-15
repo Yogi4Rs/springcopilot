@@ -10,6 +10,8 @@ title Service layer
 class "StudentService" as StudentService #lightblue {
   {method} +getStudents(page: int, size: int): PageResponse<StudentSummary>
   {method} +getStudentsInClass(className: String): List<StudentSummary>
+  {method} +addStudent(newStudent: NewStudent): StudentSummary
+  {method} +removeStudent(id: Long): void
 }
 class "TeacherAssignmentService" as TeacherAssignmentService #lightblue {
   {method} +getAssignments(className: String): ClassroomAssignments
@@ -19,6 +21,8 @@ class "TeacherAssignmentService" as TeacherAssignmentService #lightblue {
 }
 class "TeacherService" as TeacherService #lightblue {
   {method} +getAllTeachers(): List<TeacherSummary>
+  {method} +addTeacher(newTeacher: NewTeacher): TeacherSummary
+  {method} +removeTeacher(id: Long): void
 }
 class "StudentRepository" as StudentRepository #palegreen
 class "ClassroomRepository" as ClassroomRepository #palegreen
@@ -26,9 +30,11 @@ class "TeacherRepository" as TeacherRepository #palegreen
 class "SubjectTeacherRepository" as SubjectTeacherRepository #palegreen
 class "PageResponse" as PageResponse #thistle
 class "StudentSummary" as StudentSummary #thistle
+class "NewStudent" as NewStudent #thistle
 class "ClassroomAssignments" as ClassroomAssignments #thistle
 class "AssignmentReport" as AssignmentReport #thistle
 class "TeacherSummary" as TeacherSummary #thistle
+class "NewTeacher" as NewTeacher #thistle
 
 StudentService --> StudentRepository
 StudentService --> ClassroomRepository
@@ -40,7 +46,9 @@ TeacherService --> SubjectTeacherRepository
 TeacherService --> ClassroomRepository
 StudentService ..> PageResponse : uses
 StudentService ..> StudentSummary : uses
+StudentService ..> NewStudent : uses
 TeacherAssignmentService ..> ClassroomAssignments : uses
 TeacherAssignmentService ..> AssignmentReport : uses
 TeacherService ..> TeacherSummary : uses
+TeacherService ..> NewTeacher : uses
 @enduml

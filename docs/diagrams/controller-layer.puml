@@ -16,9 +16,13 @@ class "ClassroomController" as ClassroomController #lightsalmon {
 }
 class "StudentController" as StudentController #lightsalmon {
   {field} GET /api/students -> PageResponse<StudentSummary>
+  {field} POST /api/students -> StudentSummary
+  {field} DELETE /api/students/{id} -> void
 }
 class "TeacherController" as TeacherController #lightsalmon {
   {field} GET /api/teachers -> List<TeacherSummary>
+  {field} POST /api/teachers -> TeacherSummary
+  {field} DELETE /api/teachers/{id} -> void
 }
 class "StudentService" as StudentService #lightblue
 class "TeacherAssignmentService" as TeacherAssignmentService #lightblue
@@ -27,7 +31,9 @@ class "StudentSummary" as StudentSummary #thistle
 class "ClassroomAssignments" as ClassroomAssignments #thistle
 class "AssignmentReport" as AssignmentReport #thistle
 class "PageResponse" as PageResponse #thistle
+class "NewStudent" as NewStudent #thistle
 class "TeacherSummary" as TeacherSummary #thistle
+class "NewTeacher" as NewTeacher #thistle
 
 ClassroomController --> StudentService
 ClassroomController --> TeacherAssignmentService
@@ -38,5 +44,7 @@ ClassroomController ..> ClassroomAssignments : uses
 ClassroomController ..> AssignmentReport : uses
 StudentController ..> PageResponse : uses
 StudentController ..> StudentSummary : uses
+StudentController ..> NewStudent : uses
 TeacherController ..> TeacherSummary : uses
+TeacherController ..> NewTeacher : uses
 @enduml
