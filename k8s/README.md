@@ -32,7 +32,7 @@ Pushing to `main` publishes `1.0.<number>` to Docker Hub; the run's summary on G
    ```
 3. Commit `k8s/app.yaml`, so Git shows which version is deployed.
 
-To go back, set the previous version and apply again, or run `kubectl -n classroom rollout undo deployment/springcopilot`. This changes the app only, not the data or the schema.
+To go back, set the previous version in `k8s/app.yaml` and apply again. (`kubectl -n classroom rollout undo deployment/springcopilot` is quicker, but leaves the file out of step with the cluster.) This changes the app only, not the data or the schema.
 
 ## Where the data lives
 
