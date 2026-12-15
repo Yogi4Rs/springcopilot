@@ -42,7 +42,7 @@ spec:
       containers:
         - name: springcopilot
           # A fixed version, never "latest", so you decide when a new one runs
-          image: yogi4rs/springcopilotteacherstudents:1.0.2
+          image: yogi4rs/springcopilotteacherstudents:1.0.3
           ports:
             - containerPort: 8080
           env:
