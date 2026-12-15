@@ -14,6 +14,16 @@ Errors use https://www.rfc-editor.org/rfc/rfc9457[RFC 9457] problem details:
 
 Interactive docs: Swagger UI at `/swagger-ui.html`.
 
+== Signing in
+
+Every request needs a token from Keycloak, sent as `Authorization: Bearer <token>`. The examples below leave this header out.
+In Swagger UI, use *Authorize* to sign in.
+
+* `viewer` can make `GET` requests.
+* `admin` can also add, change and remove.
+
+Without a valid token the response is `401`; if your role doesn't allow the request, it is `403`.
+
 == Teachers
 
 === List teachers

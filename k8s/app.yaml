@@ -58,6 +58,9 @@ spec:
                 secretKeyRef:
                   name: classroom-db
                   key: password
+            # Where to get Keycloak's public keys: it runs in Docker on this PC (docker/keycloak), outside the cluster
+            - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI
+              value: http://host.docker.internal:8082/realms/classroom/protocol/openid-connect/certs
             # application.properties opens every actuator endpoint for local development; not here
             - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
               value: health,info

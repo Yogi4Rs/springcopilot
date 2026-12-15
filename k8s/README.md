@@ -4,6 +4,8 @@ For the cluster built into Docker Desktop (Settings > Kubernetes). Commands are 
 
 ## First deployment
 
+Start the login server first: see [docker/keycloak/README.md](../docker/keycloak/README.md). The API answers `401` to everyone until you have a user there.
+
 ```powershell
 kubectl config use-context docker-desktop
 kubectl apply -f k8s/namespace.yaml
@@ -24,13 +26,14 @@ The API is at http://localhost:8081, with Swagger UI at http://localhost:8081/sw
 
 Pushing to `main` publishes `1.0.<number>` to Docker Hub; the run's summary on GitHub shows the version. The cluster doesn't change until you do this:
 
-1. Set the new version in `k8s/app.yaml`.
-2. Apply it:
+1. Save a backup on your PC (see [Backups](#backups)).
+2. Set the new version in `k8s/app.yaml`.
+3. Apply it:
    ```powershell
    kubectl apply -f k8s/app.yaml
    kubectl -n classroom rollout status deployment/springcopilot
    ```
-3. Commit `k8s/app.yaml`, so Git shows which version is deployed.
+4. Commit `k8s/app.yaml`, so Git shows which version is deployed.
 
 To go back, set the previous version in `k8s/app.yaml` and apply again. (`kubectl -n classroom rollout undo deployment/springcopilot` is quicker, but leaves the file out of step with the cluster.) This changes the app only, not the data or the schema.
 
@@ -42,16 +45,16 @@ The live data is on the disk `data-classroom-db-0`, not in an image. The databas
 |---|---|
 | New app or database image, pod restart, PC restart | Kept |
 | Changing `data.sql` or `schema.sql` | Kept; only new databases see the change |
-| `kubectl delete namespace classroom`, deleting the disk, "Reset cluster" in Docker Desktop | **Erased, including the backups** |
+| `kubectl delete namespace classroom`, deleting the disk, or in Docker Desktop: "Reset cluster", or **switching Kubernetes off** | **Erased, including the backups** |
 
 Change the schema with a new file in `src/main/resources/db/migration` (`V3__description.sql`). The app applies it to every database, once, when it starts.
 
 ## History of changes
 
-Every insert, update and delete is in the `change_history` table, with the row before and after:
+Every insert, update and delete is in the `change_history` table, with the row before and after. `app_user` is the signed-in person; it is empty for changes made directly in the database:
 
 ```powershell
-kubectl -n classroom exec classroom-db-0 -- psql -U classroom -c "SELECT changed_at, table_name, action, old_row, new_row FROM change_history ORDER BY id DESC LIMIT 20"
+kubectl -n classroom exec classroom-db-0 -- psql -U classroom -c "SELECT changed_at, app_user, table_name, action, old_row, new_row FROM change_history ORDER BY id DESC LIMIT 20"
 ```
 
 ## Connecting with DBeaver
@@ -80,18 +83,19 @@ kubectl -n classroom logs job/backup-now
 kubectl -n classroom delete job backup-now
 ```
 
-Save a copy **on your PC**, which you should do before resetting the cluster:
+Save a copy **on your PC**. Do this before every release, and before resetting the cluster or switching Kubernetes off:
 
 ```powershell
+New-Item -ItemType Directory -Force backups
 kubectl -n classroom exec classroom-db-0 -- pg_dump -U classroom -Fc -f /tmp/classroom.dump classroom
-kubectl -n classroom cp classroom-db-0:/tmp/classroom.dump classroom.dump
+kubectl -n classroom cp classroom-db-0:/tmp/classroom.dump backups/classroom.dump
 ```
 
 Restore that copy. This **replaces everything** in the cluster's database:
 
 ```powershell
 kubectl -n classroom scale deployment/springcopilot --replicas=0
-kubectl -n classroom cp classroom.dump classroom-db-0:/tmp/classroom.dump
+kubectl -n classroom cp backups/classroom.dump classroom-db-0:/tmp/classroom.dump
 kubectl -n classroom exec classroom-db-0 -- pg_restore -U classroom -d classroom --clean --if-exists --single-transaction /tmp/classroom.dump
 kubectl -n classroom scale deployment/springcopilot --replicas=1
 ```
