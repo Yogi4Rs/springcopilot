@@ -30,6 +30,8 @@
         <java.version>25</java.version>
         <springdoc.version>3.3.0</springdoc.version>
         <asciidoctor-maven-plugin.version>3.2.0</asciidoctor-maven-plugin.version>
+        <!-- Docker image version; GitHub Actions sets it to 1.0.<run number> -->
+        <image.tag>${project.version}</image.tag>
         <jib-maven-plugin.version>3.5.4</jib-maven-plugin.version>
         <jib-spring-boot-extension.version>0.1.0</jib-spring-boot-extension.version>
     </properties>
@@ -51,6 +53,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <!-- Schema changes after db/schema.sql: src/main/resources/db/migration -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -163,7 +175,7 @@
                         <!-- Docker repository names must be lowercase -->
                         <image>docker.io/yogi4rs/springcopilotteacherstudents</image>
                         <tags>
-                            <tag>${project.version}</tag>
+                            <tag>${image.tag}</tag>
                         </tags>
                     </to>
                     <container>

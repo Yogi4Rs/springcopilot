@@ -1,0 +1,82 @@
+# The database. The image only provides the starting data; live data is on the "data" disk below,
+# which is kept when the pod is replaced or the image changes.
+apiVersion: v1
+kind: Service
+metadata:
+  name: classroom-db
+  namespace: classroom
+spec:
+  selector:
+    app: classroom-db
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: classroom-db
+  namespace: classroom
+spec:
+  serviceName: classroom-db
+  replicas: 1  # one copy of the data; do not raise this, the copies would not share it
+  selector:
+    matchLabels:
+      app: classroom-db
+  template:
+    metadata:
+      labels:
+        app: classroom-db
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: yogi4rs/springcopilotclassroomdb:1.0.1
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: classroom
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: classroom-db
+                  key: username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: classroom-db
+                  key: password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          # Over TCP, because the temporary server that loads the starting data only listens on a socket
+          startupProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -d, classroom]
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -d, classroom]
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: [pg_isready, -h, 127.0.0.1, -d, classroom]
+            periodSeconds: 15
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi

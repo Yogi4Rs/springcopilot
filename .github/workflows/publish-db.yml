@@ -1,0 +1,51 @@
+# Publishes the database image to Docker Hub as 1.0.<run number> and latest, when its files change.
+# The image only holds the starting data for a new, empty database.
+name: Publish database image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docker/db/**'
+      - 'src/main/resources/db/schema.sql'
+      - 'src/main/resources/db/data.sql'
+      - '.github/workflows/publish-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-db
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      IMAGE: yogi4rs/springcopilotclassroomdb
+      VERSION: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: docker build -f docker/db/Dockerfile -t "$IMAGE:$VERSION" -t "$IMAGE:latest" src/main/resources/db
+
+      - name: Check that a new database loads the starting data
+        run: |
+          docker run -d --name db -e POSTGRES_DB=classroom -e POSTGRES_USER=check -e POSTGRES_PASSWORD=check "$IMAGE:$VERSION"
+          timeout 60 sh -c 'until docker exec db pg_isready -q -h 127.0.0.1; do sleep 1; done' || { docker logs db; exit 1; }
+          test "$(docker exec db psql -U check -d classroom -Atc 'SELECT count(*) > 0 FROM teacher')" = t
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: yogi4rs
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publish
+        run: |
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:latest"
+          echo "Published \`$IMAGE:$VERSION\`. To deploy it, set this version in k8s/postgres.yaml." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,72 @@
+# A daily copy of the database on its own disk, kept for 14 days.
+# The disk is still inside Docker Desktop: copy a backup to your PC before resetting the cluster (see README.md).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: classroom-backups
+  namespace: classroom
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: classroom-backup
+  namespace: classroom
+spec:
+  schedule: "0 13 * * *"
+  timeZone: Asia/Kolkata
+  startingDeadlineSeconds: 36000  # if the PC was off at 13:00, run when it's back on, up to 23:00
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: backup
+              image: postgres:17
+              command:
+                - sh
+                - -ec
+                - |
+                  file="/backups/classroom-$(date +%Y%m%d-%H%M%S).dump"
+                  pg_dump --format=custom --file="$file.part"
+                  mv "$file.part" "$file"  # only finished backups get the final name
+                  find /backups -name 'classroom-*.dump' -mtime +13 -delete
+                  ls -l /backups
+              env:
+                - name: PGHOST
+                  value: classroom-db
+                - name: PGDATABASE
+                  value: classroom
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: classroom-db
+                      key: username
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: classroom-db
+                      key: password
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: classroom-backups

@@ -1,0 +1,5 @@
+# Deleting this namespace deletes the database disk and the backups with it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: classroom

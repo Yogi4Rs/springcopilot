@@ -34,5 +34,6 @@ build/
 
 ### Local settings and credentials ###
 /application-local.properties
+*.dump
 .claude/settings.local.json
 .codex/

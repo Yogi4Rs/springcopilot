@@ -1,0 +1,93 @@
+# The API, at http://localhost:8081
+# To release: change the image version below, then kubectl apply -f k8s/app.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: springcopilot
+  namespace: classroom
+spec:
+  type: LoadBalancer
+  selector:
+    app: springcopilot
+  ports:
+    - port: 8081
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: springcopilot
+  namespace: classroom
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0  # keep the old version running until the new one is ready
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: springcopilot
+  template:
+    metadata:
+      labels:
+        app: springcopilot
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: springcopilot
+          # A fixed version, never "latest", so you decide when a new one runs
+          image: yogi4rs/springcopilotteacherstudents:1.0.1
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://classroom-db:5432/classroom
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: classroom-db
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: classroom-db
+                  key: password
+            # application.properties opens every actuator endpoint for local development; not here
+            - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+              value: health,info
+            - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS
+              value: never
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            periodSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 768Mi
